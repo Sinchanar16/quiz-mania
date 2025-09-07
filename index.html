@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Quiz App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 50px;
+        }
+        .question {
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+        .answers button {
+            display: block;
+            margin: 10px auto;
+            padding: 10px 20px;
+            font-size: 16px;
+        }
+        #score {
+            font-size: 18px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Trivia Quiz</h1>
+    <div id="quiz-container">
+        <div class="question" id="question">Click "Start Quiz"</div>
+        <div class="answers" id="answers"></div>
+        <button id="start-btn" onclick="startQuiz()">Start Quiz</button>
+    </div>
+    <div id="score"></div>
+
+    <script>
+        let currentQuestion = 0;
+        let score = 0;
+        let questions = [];
+
+        function startQuiz() {
+            document.getElementById('score').innerHTML = "";
+            document.getElementById('start-btn').style.display = "none"; // Hide start button
+            fetch('https://opentdb.com/api.php?amount=10')
+                .then(response => response.json())
+                .then(data => {
+                    questions = data.results;
+                    currentQuestion = 0;
+                    score = 0;
+                    showQuestion();
+                })
+                .catch(error => {
+                    console.error("Error loading quiz:", error);
+                    document.getElementById('question').innerText = "Failed to load quiz.";
+                });
+        }
+
+        function showQuestion() {
+            if (currentQuestion >= questions.length) {
+                document.getElementById('answers').innerHTML = "";
+                document.getElementById('question').innerText = "Quiz Over! Your Score: " + score;
+
+                const restartButton = document.createElement('button');
+                restartButton.innerText = "Restart Quiz";
+                restartButton.onclick = restartQuiz;
+                document.getElementById('answers').appendChild(restartButton);
+
+                return;
+            }
+
+            const q = questions[currentQuestion];
+            document.getElementById('question').innerHTML = decodeHTML(q.question);
+
+            let answers = [...q.incorrect_answers];
+            answers.push(q.correct_answer);
+            answers = answers.sort(() => Math.random() - 0.5); // Shuffle answers
+
+            const answersDiv = document.getElementById('answers');
+            answersDiv.innerHTML = "";
+
+            answers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerHTML = decodeHTML(answer);
+                button.onclick = () => checkAnswer(answer, q.correct_answer);
+                answersDiv.appendChild(button);
+            });
+        }
+
+        function checkAnswer(selected, correct) {
+            if (selected === correct) {
+                score++;
+            }
+            currentQuestion++;
+            showQuestion();
+        }
+
+        function restartQuiz() {
+            document.getElementById('start-btn').style.display = "block"; // Show start button
+            document.getElementById('question').innerText = "Click \"Start Quiz\"";
+            document.getElementById('answers').innerHTML = "";
+            document.getElementById('score').innerHTML = "";
+        }
+
+        function decodeHTML(html) {
+            const txt = document.createElement("textarea");
+            txt.innerHTML = html;
+            return txt.value;
+        }
+    </script>
+</body>
+</html>
